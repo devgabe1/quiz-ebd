@@ -8,7 +8,9 @@
   const MODS = DADOS.modulos;
   const MOD = {};
   MODS.forEach(m => { MOD[m.id] = m; });
-  const CHAVE = 'quiz-ebd-v1';
+  /* cada lista de perguntas (js/listas.js) tem o seu jogo salvo; a geral fica na chave de antes */
+  const SUFIXO = window.Listas ? window.Listas.sufixo : '';
+  const CHAVE = 'quiz-ebd-v1' + SUFIXO;
 
   const CORES = {
     carmesim: { nome: 'Carmesim', base: '#D7263D', escura: '#8E1426', texto: '#fff' },
@@ -168,9 +170,23 @@
       emJogo: false
     };
   }
+  /* primeira vez numa lista nova: aproveita os times e os ajustes do jogo da lista geral */
+  function herdarDaGeral() {
+    const s = estadoPadrao();
+    if (DADOS.subtitulo) s.subtitulo = DADOS.subtitulo;
+    try {
+      const g = JSON.parse(localStorage.getItem('quiz-ebd-v1') || 'null');
+      if (g && Array.isArray(g.times) && g.times.length === 2) {
+        ['titulo', 'salario', 'tempo', 'som', 'volume', 'musica', 'trilha', 'versao', 'versaoEscolhida'].forEach(k => { if (k in g) s[k] = g[k]; });
+        s.times = g.times.map(t => ({ nome: t.nome, emoji: t.emoji, cor: t.cor, pontos: 0, membros: (t.membros || []).slice(), jogaram: [] }));
+      }
+    } catch (e) { /* sem jogo salvo */ }
+    return s;
+  }
   function carregar() {
     try {
       const t = localStorage.getItem(CHAVE);
+      if (!t && SUFIXO) return herdarDaGeral();
       if (t) {
         const s = Object.assign(estadoPadrao(), JSON.parse(t));
         if (Array.isArray(s.times) && s.times.length === 2) {
@@ -2284,8 +2300,12 @@
         <div class="inicio-texto">
           <h1>${esc(S.titulo)}</h1>
           <span class="sub">${esc(S.subtitulo)}</span>
-          <p class="lema">Dois times, ${MODS.length} jogos diferentes e muita Bíblia. Que vença quem mais aprendeu!</p>
+          <p class="lema">${DADOS.tema
+            ? `Dois times, ${MODS.length} jogos e tudo o que a revista da EBD ensinou neste trimestre. Que vença quem mais aprendeu!`
+            : `Dois times, ${MODS.length} jogos diferentes e muita Bíblia. Que vença quem mais aprendeu!`}</p>
           <p class="credito-biblia">Versículos na ${Versoes.credito(S.versao).replace(/\.$/, "")}.</p>
+          <div class="inicio-lista"><span>Perguntas:</span><div class="segmentado" id="b-lista">${Listas.LISTA.map(l =>
+            `<button type="button" data-v="${l.id}" aria-pressed="${l.id === Listas.atual}" title="${esc(l.nome)}">${esc(l.curto)}</button>`).join('')}</div></div>
           <div class="inicio-botoes">
             ${S.emJogo
               ? '<button class="btn primario grande" id="b-cont">Continuar o jogo</button><button class="btn grande" id="b-novo">Novo jogo</button>'
@@ -2295,6 +2315,10 @@
       </div>`;
     const cont = $('#b-cont');
     if (cont) cont.onclick = () => { Som.clique(); irPainel(); };
+    /* trocar de lista recarrega a página; o jogo de cada lista fica salvo separado */
+    $$('#b-lista button').forEach(b => {
+      b.onclick = () => { if (b.dataset.v !== Listas.atual) { Som.clique(); Listas.trocar(b.dataset.v); } };
+    });
     $('#b-novo').onclick = () => {
       Som.clique();
       if (S.emJogo) confirmar('Começar um jogo novo? O placar e as perguntas usadas serão zerados.', () => { novoJogo(); irConfig('inicio'); }, 'Começar do zero');
@@ -2405,7 +2429,7 @@
       const blob = new Blob([Banco.exportar()], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `perguntas-quiz-ebd-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `perguntas-quiz-ebd${SUFIXO}-${new Date().toISOString().slice(0, 10)}.json`;
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 2000);
       aviso('Arquivo salvo na pasta de downloads.');
@@ -2556,7 +2580,9 @@
             <div><span class="rotulo">Volume dos sons</span>${seg('volume', [['normal', 'Normal'], ['alto', 'Alto'], ['maximo', 'Máximo']])}<p class="ajuda-campo">Ao trocar, toca um som de teste.</p></div>
             <div><span class="rotulo">Música de fundo</span>${seg('musica', [['desligada', 'Desligada'], ['baixa', 'Baixa'], ['media', 'Média'], ['alta', 'Alta']])}<p class="ajuda-campo">Composta na hora, sem repetir; nas perguntas fica mais baixa. Atalho: N.</p></div>
             <div><span class="rotulo">Trilha sonora</span>${seg('trilha', Object.entries(Musica.TRILHAS))}<p class="ajuda-campo">${r.trilha === 'desenho' ? 'Jazz de desenho animado antigo, com chiado de disco.' : 'Swing animado alternando com eletrônico épico.'} Ao trocar, já começa a tocar.</p></div>
-            <div class="largo"><span class="rotulo">Versão da Bíblia</span>${seg('versao', Versoes.LISTA.map(v => [v.id, v.sigla]))}<p class="ajuda-campo">${Versoes.info(r.versao).nome}${r.versao === 'nvi' ? ' (padrão)' : ''}. Muda as citações do Versículo Embaralhado e do Quem Disse?, a resposta de Mt 18:22 e os nomes do fruto do Espírito.</p></div>
+            ${Versoes.fixa
+              ? `<div class="largo"><span class="rotulo">Versão da Bíblia</span><p class="ajuda-campo">Nesta lista (${esc(Listas.info.curto)}), as citações ficam na ${Versoes.info(Versoes.fixa).nome} (${Versoes.info(Versoes.fixa).sigla}), a mesma versão da revista. A escolha de versão vale para a lista de perguntas gerais.</p></div>`
+              : `<div class="largo"><span class="rotulo">Versão da Bíblia</span>${seg('versao', Versoes.LISTA.map(v => [v.id, v.sigla]))}<p class="ajuda-campo">${Versoes.info(r.versao).nome}${r.versao === 'nvi' ? ' (padrão)' : ''}. Muda as citações do Versículo Embaralhado e do Quem Disse?, a resposta de Mt 18:22 e os nomes do fruto do Espírito.</p></div>`}
             <div class="inteiro">
               <span class="rotulo">Perguntas</span>
               <div class="cf-acoes">

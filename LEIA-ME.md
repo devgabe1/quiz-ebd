@@ -240,6 +240,26 @@ Na tela inicial, os quatro losangos são os símbolos da Igreja do Evangelho Qua
 a cruz (Jesus salva), a pomba (Jesus batiza com o Espírito Santo), o cálice (Jesus cura,
 desenhado em `js/arte.js`, porque não existe emoji de cálice) e a coroa (Jesus vai voltar).
 
+## Duas listas de perguntas
+
+Na tela inicial, em **Perguntas**, escolha a lista:
+
+- **Gerais:** os 16 jogos de sempre (`js/dados.js`).
+- **Revista do trimestre:** perguntas tiradas da revista da EBD, *Lições Bíblicas
+  Juvenis* (CPAD), tema **"Espírito Santo: Deus presente em nós"** (`js/dados-revista.js`).
+  São 14 jogos: Do Tamanho Certo, Quanto Vale Hoje? e Mais ou Menos? (os mesmos da lista
+  geral, copiados de `js/dados.js`), mais Bíblia em Números, Perfil Secreto, Emojis,
+  **Verdade ou Mentira?**, Aconteceu ou Não?, Quem Disse?, Linha do Tempo, O Intruso,
+  Versículo Embaralhado, Complete a Lista e Rodada Relâmpago (um pacote por bloco de
+  lições), com perguntas da revista, e 6 temas na Aposta Final. Zoom e Cardápio ficam de fora.
+  As citações estão na **ARC**, a versão da revista; nesta lista a versão da Bíblia
+  escolhida nos Ajustes não muda nada.
+
+Cada lista tem o **seu jogo salvo** e as **suas perguntas criadas ou desligadas**: trocar
+de lista não apaga nada da outra. Na primeira vez, a lista da revista aproveita os times e
+os ajustes da lista geral. O gabarito mostra a lista escolhida e tem um link para ver a
+outra. Um arquivo exportado só pode ser importado na mesma lista.
+
 ## Escolher e criar perguntas (sem mexer no código)
 
 Em **Ajustes → Perguntas → Escolher e criar perguntas**, quem comanda prepara o jogo antes

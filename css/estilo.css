@@ -635,6 +635,8 @@ body[data-tela="final"] .time { filter: none !important; }
 }
 .inicio-texto .lema { margin: 1.4rem 0 0; font-size: 1.3rem; opacity: 0.8; max-width: 34ch; }
 .credito-biblia { margin: 0.8rem 0 0; font-size: 0.95rem; font-weight: 600; opacity: 0.6; }
+.inicio-lista { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; margin: 1rem 0 0; font-weight: 700; }
+.inicio-lista > span { opacity: 0.7; }
 .inicio-botoes { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 2.2rem; }
 
 /* --------------------------------------------------------------- configuração */

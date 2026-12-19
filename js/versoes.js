@@ -180,6 +180,12 @@
     'cardapio:9.curiosidade': 'Isaque estava quase cego e estranhou: a voz era de Jacó, mas as mãos pareciam as de Esaú.'
   };
 
+  /* As chaves acima são da lista geral (js/dados.js). Uma lista com versaoFixa (a da revista,
+     js/dados-revista.js) já traz as citações numa versão só e não troca nada. */
+  const FIXA = window.QUIZ.versaoFixa || null;
+  /* ...a não ser nos jogos que ela copia da lista geral (copiados), que seguem a versão fixa */
+  const COPIADOS = new Set(window.QUIZ.copiados || []);
+  const usar = c => !FIXA || COPIADOS.has(c.split(':')[0]);
   const MODULOS = {};
   window.QUIZ.modulos.forEach(m => { MODULOS[m.id] = m; });
 
@@ -204,11 +210,12 @@
   /* guarda o texto original (NTLH) de tudo o que alguma versão muda */
   const ORIGINAL = {};
   Object.values(TEXTOS).concat([PARAFRASES]).forEach(t => Object.keys(t).forEach(c => {
-    if (!(c in ORIGINAL)) ORIGINAL[c] = JSON.parse(JSON.stringify(ler(c)));
+    if (usar(c) && !(c in ORIGINAL)) ORIGINAL[c] = JSON.parse(JSON.stringify(ler(c)));
   }));
 
   let atual = 'ntlh';
   function aplicar(id) {
+    if (FIXA) id = FIXA;
     if (!TEXTOS[id] && id !== 'ntlh') id = 'nvi';
     const t = TEXTOS[id] || {};
     Object.keys(ORIGINAL).forEach(c => {
@@ -223,7 +230,8 @@
     LISTA: VERSOES,
     aplicar,
     get atual() { return atual; },
+    fixa: FIXA,
     info,
-    credito: id => info(id).credito
+    credito: id => info(FIXA || id).credito
   };
 })();

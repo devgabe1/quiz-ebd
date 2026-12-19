@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Gabarito do Quiz Bíblico</title>
-  <link rel="stylesheet" href="css/fontes.css?v=20261119c">
+  <link rel="stylesheet" href="css/fontes.css?v=20261219b">
   <style>
     :root {
       --tinta: #2A1A3E;
@@ -102,6 +102,10 @@
       .item { padding: 4px 0; }
       section { margin-top: 12px; }
     }
+  .listas { margin: 4px 0 0; font-weight: 700; }
+  .listas a { color: var(--purpura); margin-left: 6px; }
+  .listas b { margin-left: 6px; }
+  @media print { .listas a { display: none; } }
   .sua { display: inline-block; padding: 0 6px; border-radius: 99px; background: #2479D8; color: #fff; font-size: 11px; font-weight: 800; vertical-align: 1px; }
   img.emoji { height: 1.18em; width: 1.18em; margin: -0.09em 0.06em; vertical-align: -0.24em; }
   </style>
@@ -109,6 +113,7 @@
 <body>
   <header>
     <h1>Gabarito do Quiz Bíblico</h1>
+    <p class="listas" id="listas"></p>
     <p class="sub" id="sub"></p>
     <div class="ferramentas">
       <input id="busca" type="search" placeholder="Procurar pergunta ou resposta (ex.: Golias, perfume, Jonas)" autocomplete="off" aria-label="Procurar no gabarito">
@@ -118,10 +123,12 @@
   <main id="lista"></main>
   <p class="vazio" id="vazio" hidden>Nada encontrado com essa busca.</p>
 
-  <script src="js/emoji.js?v=20261119c"></script>
-  <script src="js/dados.js?v=20261119c"></script>
-  <script src="js/versoes.js?v=20261119c"></script>
-  <script src="js/banco.js?v=20261119c"></script>
+  <script src="js/emoji.js?v=20261219b"></script>
+  <script src="js/dados.js?v=20261219b"></script>
+  <script src="js/dados-revista.js?v=20261219b"></script>
+  <script src="js/listas.js?v=20261219b"></script>
+  <script src="js/versoes.js?v=20261219b"></script>
+  <script src="js/banco.js?v=20261219b"></script>
   <script>
   (function () {
     'use strict';
@@ -131,7 +138,7 @@
     let salario = 1621;
     Versoes.aplicar('nvi');   /* padrão do jogo */
     try {
-      const salvo = JSON.parse(localStorage.getItem('quiz-ebd-v1') || 'null');
+      const salvo = JSON.parse(localStorage.getItem('quiz-ebd-v1' + Listas.sufixo) || 'null');
       if (salvo && salvo.salario > 0) salario = salvo.salario;
       /* mesma versão da Bíblia escolhida nos Ajustes do jogo */
       if (salvo && salvo.versao && salvo.versaoEscolhida) Versoes.aplicar(salvo.versao);
@@ -196,10 +203,16 @@
     const finais = Q.final.filter(f => !f._off);
     blocos.push(`<section><h2>🏆 Aposta Final<small>${finais.length} temas</small></h2>${finais.map(f => marca(f, item(`<b>${esc(f.tema)}</b><br>${esc(f.pergunta)}`, esc(f.resposta), f.versiculo))).join('')}</section>`);
     document.getElementById('lista').innerHTML = blocos.join('');
+    /* qual lista de perguntas está aqui (js/listas.js); o link mostra a outra sem mudar o jogo */
+    document.getElementById('listas').innerHTML = 'Lista:' + Listas.LISTA.map(l => l.id === Listas.atual
+      ? `<b>${esc(l.nome)}</b>` : `<a href="?lista=${l.id}">ver ${esc(l.curto.toLowerCase())}</a>`).join('');
+    document.title = `Gabarito: ${Listas.info.curto}`;
     document.getElementById('sub').textContent =
       `As perguntas aparecem no jogo em ordem sorteada; use a busca para achar a pergunta da vez. ` +
-      `Valores em reais: 1 dia de trabalho = salário mínimo de ${brl(salario)} ÷ 30 = ${brl(diaria)} (o salário muda em Ajustes, no jogo). ` +
-      `Citações bíblicas: ${Versoes.credito()} (a versão também se escolhe em Ajustes).`;
+      (Versoes.fixa
+        ? `Perguntas tiradas da revista ${Q.fonte}, tema “${Q.tema}”. Citações bíblicas: ${Versoes.credito()} (a versão da revista).`
+        : `Valores em reais: 1 dia de trabalho = salário mínimo de ${brl(salario)} ÷ 30 = ${brl(diaria)} (o salário muda em Ajustes, no jogo). ` +
+          `Citações bíblicas: ${Versoes.credito()} (a versão também se escolhe em Ajustes).`);
 
     /* busca: ignora acentos e maiúsculas, esconde o que não combina */
     const norm = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');

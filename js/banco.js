@@ -9,7 +9,9 @@
 (function () {
   'use strict';
 
-  const CHAVE = 'quiz-ebd-perguntas-v1';
+  /* cada lista (js/listas.js) guarda as suas; a geral continua na chave de antes */
+  const LISTA = window.Listas ? window.Listas.atual : 'geral';
+  const CHAVE = 'quiz-ebd-perguntas-v1' + (window.Listas ? window.Listas.sufixo : '');
   const FINAL = 'final';
   const MODULOS = {};
   window.QUIZ.modulos.forEach(m => { MODULOS[m.id] = m; });
@@ -21,6 +23,13 @@
   /* tipos de campo: texto, area, numero, vf, opcoes (a 1ª é a certa), linhas, escolha */
   const VF = [['true', 'Verdade'], ['false', 'Mentira']];
   const FORMULARIOS = {
+    /* "Verdade ou Mentira?" da lista da revista */
+    verdade: [
+      { k: 'frase', rot: 'Afirmação', tipo: 'area', obrig: true, ex: 'O Espírito Santo é uma pessoa.' },
+      { k: 'resposta', rot: 'É verdade?', tipo: 'vf', opcoes: VF },
+      { k: 'versiculo', rot: 'Referência', tipo: 'texto', ex: 'João 14:26' },
+      { k: 'explicacao', rot: 'Explicação (aparece depois)', tipo: 'area' }
+    ],
     tanabiblia: [
       { k: 'frase', rot: 'Frase', tipo: 'area', obrig: true, ex: 'Jonas ficou três dias dentro de um grande peixe.' },
       { k: 'resposta', rot: 'Está na Bíblia?', tipo: 'vf', opcoes: [['true', 'Está na Bíblia'], ['false', 'Não está']] },
@@ -235,11 +244,16 @@
 
   /* arquivo para guardar ou levar para outro computador */
   function exportar() {
-    return JSON.stringify({ quiz: 'quiz-ebd-perguntas', versao: 1, salvoEm: new Date().toISOString(), desligadas: B.desligadas, novas: B.novas }, null, 2);
+    return JSON.stringify({ quiz: 'quiz-ebd-perguntas', versao: 1, lista: LISTA, salvoEm: new Date().toISOString(), desligadas: B.desligadas, novas: B.novas }, null, 2);
   }
   function importar(texto) {
     const d = JSON.parse(texto);
     if (!d || d.quiz !== 'quiz-ebd-perguntas') throw new Error('Este arquivo não é de perguntas do Quiz Bíblico.');
+    /* arquivos antigos (sem "lista") são da lista geral */
+    if ((d.lista || 'geral') !== LISTA) {
+      const outra = window.Listas && window.Listas.LISTA.find(l => l.id === (d.lista || 'geral'));
+      throw new Error(`Este arquivo é da lista “${outra ? outra.curto : d.lista}”. Troque de lista na tela inicial e importe lá.`);
+    }
     const novo = vazio();
     Object.entries(d.desligadas || {}).forEach(([id, l]) => {
       if (ORIGINAIS[id] != null && Array.isArray(l)) novo.desligadas[id] = l.map(String);
